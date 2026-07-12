@@ -1,0 +1,64 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  role      String   // "ADMIN", "SUPPORT", "ENGINEER"
+  createdAt DateTime @default(now())
+}
+
+model Log {
+  id            String   @id @default(uuid())
+  message       String
+  level         String   // "INFO", "WARNING", "ERROR"
+  source        String   // "Database", "Authentication", "PaymentGateway", "UI", etc.
+  timestamp     DateTime @default(now())
+  status        String   @default("PENDING") // "PENDING", "ANALYZED", "RESOLVED"
+  priority      String?  // "LOW", "NORMAL", "CRITICAL"
+  category      String?  // "Database", "Frontend", "Backend", "Network", "User Error"
+  aiExplanation String?
+  tickets       Ticket[]
+  notifications Notification[]
+}
+
+model Ticket {
+  id            String   @id @default(uuid())
+  title         String
+  description   String
+  creatorEmail  String
+  status        String   @default("OPEN") // "OPEN", "IN_PROGRESS", "RESOLVED"
+  priority      String   @default("LOW")  // "LOW", "NORMAL", "CRITICAL"
+  category      String   @default("OTHER") // "Database", "Frontend", "Backend", "Network", "User Error", "Other"
+  aiExplanation String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  logId         String?
+  log           Log?     @relation(fields: [logId], references: [id])
+  notifications Notification[]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  body      String
+  status    String   // "SENT", "FAILED"
+  error     String?
+  createdAt DateTime @default(now())
+  ticketId  String?
+  ticket    Ticket?  @relation(fields: [ticketId], references: [id])
+  logId     String?
+  log       Log?     @relation(fields: [logId], references: [id])
+}
+
+model SystemSetting {
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
+}
